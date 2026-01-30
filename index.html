@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "Hiragino Kaku Gothic Pro", "Yu Gothic", "Meiryo", sans-serif;
+    background: #f5f5f5;
+    color: #333;
+  }
+
+  header {
+    background: #c00;
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .search-box {
+    padding: 6px 12px;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 14px;
+    width: 200px;
+    outline: none;
+  }
+
+  .search-box::placeholder { color: rgba(255,255,255,0.6); }
+  .search-box:focus { background: rgba(255,255,255,0.25); }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .month-nav button {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .month-nav button:hover { background: rgba(255,255,255,0.35); }
+  .month-nav button:disabled { opacity: 0.3; cursor: default; }
+
+  .month-label {
+    font-size: 18px;
+    font-weight: 600;
+    min-width: 140px;
+    text-align: center;
+  }
+
+  #articles {
+    max-width: 960px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+
+  .date-heading {
+    font-size: 16px;
+    font-weight: 700;
+    color: #666;
+    margin: 24px 0 12px;
+    border-bottom: 2px solid #ddd;
+    padding-bottom: 4px;
+  }
+
+  .article {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-bottom: 16px;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .article-image {
+    flex: 0 0 240px;
+    min-height: 160px;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .article-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s;
+  }
+
+  .article-image:hover img { transform: scale(1.05); }
+
+  .article-body {
+    flex: 1;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .article-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    line-height: 1.5;
+    color: #222;
+  }
+
+  .article-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #444;
+    flex: 1;
+    white-space: pre-wrap;
+  }
+
+  .audio-btn {
+    margin-top: 12px;
+    align-self: flex-start;
+    background: #c00;
+    color: #fff;
+    border: none;
+    padding: 7px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .audio-btn:hover { background: #a00; }
+  .audio-btn.playing { background: #333; }
+
+  mark { background: #ffe066; color: #333; padding: 0 1px; border-radius: 2px; }
+
+  .help-wrap {
+    position: relative;
+  }
+
+  .help-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+    background: none;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: default;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: serif;
+  }
+
+  .help-tooltip {
+    display: none;
+    position: absolute;
+    top: 38px;
+    right: 0;
+    width: 370px;
+    background: #fff;
+    color: #333;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.7;
+    z-index: 300;
+  }
+
+  .help-tooltip h3 {
+    font-size: 14px;
+    margin: 10px 0 4px;
+    color: #c00;
+  }
+
+  .help-tooltip h3:first-child { margin-top: 0; }
+
+  .help-wrap:hover .help-tooltip { display: block; }
+
+  .no-articles {
+    text-align: center;
+    color: #999;
+    padding: 60px 20px;
+    font-size: 16px;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .lightbox.active { display: flex; }
+
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 4px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  /* Playlist bar */
+  .playlist-bar {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #222;
+    color: #fff;
+    padding: 10px 24px;
+    z-index: 150;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.3);
+  }
+
+  .playlist-bar.active { display: flex; }
+
+  .playlist-bar .pl-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pl-info-top {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .playlist-bar .pl-title { font-weight: 600; }
+  .playlist-bar .pl-pos { color: #aaa; margin-left: 8px; }
+  .playlist-bar .pl-time { color: #aaa; margin-left: 8px; font-size: 12px; }
+
+  .pl-progress-wrap {
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 3px;
+    margin-top: 6px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .pl-progress-wrap:hover { height: 8px; }
+
+  .pl-progress-bar {
+    height: 100%;
+    background: #c00;
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  .playlist-bar button {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .playlist-bar button:hover { background: rgba(255,255,255,0.25); }
+  .playlist-bar button.pl-active { background: #c00; border-color: #c00; }
+
+  .play-all-btn {
+    margin-top: 12px;
+    align-self: flex-start;
+    background: #555;
+    color: #fff;
+    border: none;
+    padding: 7px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .play-all-btn:hover { background: #444; }
+
+  body.has-playlist #articles { padding-bottom: 60px; }
+
+  @media (max-width: 640px) {
+    .article { flex-direction: column; }
+    .article-image { flex: none; height: 200px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>News</h1>
+  <div class="header-controls">
+    <input type="text" class="search-box" id="searchBox" placeholder="検索...">
+    <div class="month-nav" id="monthNav">
+      <button id="prevMonth">&larr;</button>
+      <span class="month-label" id="monthLabel"></span>
+      <button id="nextMonth">&rarr;</button>
+    </div>
+    <div class="help-wrap">
+      <div class="help-icon">?</div>
+      <div class="help-tooltip">
+        <h3>About this page</h3>
+        News article browser. Articles are displayed by month
+        with navigation arrows. Each article shows its image, full text,
+        and an audio playback button. Click an image to enlarge it.
+        <h3>Search</h3>
+        Type in the search box to filter across all articles regardless
+        of month. Matching terms are highlighted in the results.
+        Clear the search box to return to month view.
+        <h3>Playlist</h3>
+        Click <strong>"Play all"</strong> to queue all displayed articles'
+        audio. A player bar appears at the bottom with prev/play/pause/next
+        controls. Use the repeat button to cycle between
+        <em>Play to end</em>, <em>Repeat all</em>, and <em>Repeat one</em>.
+        The playlist is cleared when you change months or search.
+        <h3>Updating articles</h3>
+        Place new article files (.txt, .jpg, .mp3) in the <code>data/</code>
+        subfolder using the <code>YYYYMMDDXXXXX</code> naming pattern, then run:<br>
+        <code style="background:#f0f0f0;padding:2px 6px;border-radius:3px;">python3 build.py</code><br>
+        This scans for articles and injects the data into index.html.
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="articles"></div>
+
+<div class="lightbox" id="lightbox">
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<div class="playlist-bar" id="playlistBar">
+  <button id="plPrev" title="Previous">&#9664;&#9664;</button>
+  <button id="plPlayPause" title="Play/Pause">&#9654;</button>
+  <button id="plNext" title="Next">&#9654;&#9654;</button>
+  <div class="pl-info">
+    <div class="pl-info-top">
+      <span class="pl-title" id="plTitle"></span>
+      <span class="pl-pos" id="plPos"></span>
+      <span class="pl-time" id="plTime"></span>
+    </div>
+    <div class="pl-progress-wrap" id="plProgressWrap">
+      <div class="pl-progress-bar" id="plProgressBar"></div>
+    </div>
+  </div>
+  <button id="plRepeat" title="Repeat mode">Play to end</button>
+  <button id="plClear" title="Clear playlist">Clear</button>
+</div>
+
+<script>
+const ARTICLES = [];
+const RAW_ARTICLES = /*ARTICLE_DATA*/[]/*END_ARTICLE_DATA*/;
+
+// Parse raw data into structured articles
+RAW_ARTICLES.forEach(a => {
+  const dateStr = a.id.substring(2, 10); // YYYYMMDD
+  ARTICLES.push({
+    id: a.id,
+    date: dateStr,
+    year: parseInt(dateStr.substring(0, 4)),
+    month: parseInt(dateStr.substring(4, 6)),
+    day: parseInt(dateStr.substring(6, 8)),
+    title: a.title,
+    body: a.body,
+    image: 'data/' + a.id + '.jpg',
+    audio: a.audio
+  });
+});
+
+// Sort newest first
+ARTICLES.sort((a, b) => b.date.localeCompare(a.date));
+
+// Get available months
+function getMonths() {
+  const set = new Set();
+  ARTICLES.forEach(a => set.add(a.year * 100 + a.month));
+  return [...set].sort((a, b) => b - a);
+}
+
+const months = getMonths();
+let currentMonthIdx = 0;
+
+let currentBtn = null;
+let searchQuery = '';
+
+// Playlist state
+let playlist = [];
+let plIndex = 0;
+let plAudio = null;
+let plRepeatMode = 'none'; // 'none' | 'all' | 'one'
+let lastDisplayed = [];
+
+function clearPlaylist() {
+  if (plAudio) { plAudio.pause(); plAudio = null; }
+  playlist = [];
+  plIndex = 0;
+  document.getElementById('plProgressBar').style.width = '0%';
+  document.getElementById('plTime').textContent = '';
+  document.getElementById('playlistBar').classList.remove('active');
+  document.body.classList.remove('has-playlist');
+}
+
+function updatePlaylistUI() {
+  const bar = document.getElementById('playlistBar');
+  if (playlist.length === 0) {
+    bar.classList.remove('active');
+    document.body.classList.remove('has-playlist');
+    return;
+  }
+  bar.classList.add('active');
+  document.body.classList.add('has-playlist');
+  const item = playlist[plIndex];
+  document.getElementById('plTitle').textContent = item.title;
+  document.getElementById('plPos').textContent = `${plIndex + 1} / ${playlist.length}`;
+  const btn = document.getElementById('plPlayPause');
+  btn.innerHTML = (plAudio && !plAudio.paused) ? '&#9724;' : '&#9654;';
+}
+
+function updateRepeatButton() {
+  const btn = document.getElementById('plRepeat');
+  if (plRepeatMode === 'none') {
+    btn.textContent = 'Play to end';
+    btn.classList.remove('pl-active');
+  } else if (plRepeatMode === 'all') {
+    btn.textContent = 'Repeat all';
+    btn.classList.add('pl-active');
+  } else {
+    btn.textContent = 'Repeat one';
+    btn.classList.add('pl-active');
+  }
+}
+
+function fmtTime(s) {
+  if (!isFinite(s)) return '0:00';
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function plPlay(index) {
+  if (plAudio) { plAudio.pause(); }
+  plIndex = index;
+  const item = playlist[plIndex];
+  plAudio = new Audio(item.audio);
+  plAudio.play();
+  plAudio.addEventListener('ended', onPlTrackEnd);
+  plAudio.addEventListener('timeupdate', () => {
+    const bar = document.getElementById('plProgressBar');
+    const time = document.getElementById('plTime');
+    if (plAudio && plAudio.duration) {
+      bar.style.width = (plAudio.currentTime / plAudio.duration * 100) + '%';
+      time.textContent = fmtTime(plAudio.currentTime) + ' / ' + fmtTime(plAudio.duration);
+    }
+  });
+  document.getElementById('plProgressBar').style.width = '0%';
+  document.getElementById('plTime').textContent = '';
+  updatePlaylistUI();
+}
+
+function onPlTrackEnd() {
+  if (plRepeatMode === 'one') {
+    plPlay(plIndex);
+  } else if (plIndex < playlist.length - 1) {
+    plPlay(plIndex + 1);
+  } else if (plRepeatMode === 'all') {
+    plPlay(0);
+  } else {
+    // Reached end, stop
+    stopArticleAudio();
+    plAudio = null;
+    updatePlaylistUI();
+  }
+}
+
+function stopArticleAudio() {
+  if (currentBtn) {
+    currentBtn.classList.remove('playing');
+    currentBtn.innerHTML = '&#9654; 聴く';
+    currentBtn = null;
+  }
+}
+
+function startPlaylist(articles) {
+  stopArticleAudio();
+  clearPlaylist();
+  playlist = articles.filter(a => a.audio).map(a => ({ title: a.title, audio: a.audio }));
+  if (playlist.length === 0) return;
+  plPlay(0);
+}
+
+document.getElementById('plPlayPause').addEventListener('click', () => {
+  if (!plAudio) {
+    if (playlist.length > 0) plPlay(plIndex);
+    return;
+  }
+  if (plAudio.paused) { plAudio.play(); } else { plAudio.pause(); }
+  updatePlaylistUI();
+});
+
+document.getElementById('plPrev').addEventListener('click', () => {
+  if (playlist.length === 0) return;
+  const idx = plIndex > 0 ? plIndex - 1 : playlist.length - 1;
+  plPlay(idx);
+});
+
+document.getElementById('plNext').addEventListener('click', () => {
+  if (playlist.length === 0) return;
+  const idx = plIndex < playlist.length - 1 ? plIndex + 1 : 0;
+  plPlay(idx);
+});
+
+document.getElementById('plRepeat').addEventListener('click', () => {
+  if (plRepeatMode === 'none') plRepeatMode = 'all';
+  else if (plRepeatMode === 'all') plRepeatMode = 'one';
+  else plRepeatMode = 'none';
+  updateRepeatButton();
+});
+
+document.getElementById('plClear').addEventListener('click', () => {
+  clearPlaylist();
+});
+
+document.getElementById('plProgressWrap').addEventListener('click', (e) => {
+  if (!plAudio || !plAudio.duration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  plAudio.currentTime = pct * plAudio.duration;
+});
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlight(text, query) {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(escaped, 'gi'), match => `<mark>${match}</mark>`);
+}
+
+function renderArticleList(filtered) {
+  lastDisplayed = filtered;
+  const container = document.getElementById('articles');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="no-articles">記事が見つかりません</div>';
+    return;
+  }
+
+  // Group by year/month/day
+  const byDay = {};
+  filtered.forEach(a => {
+    const key = `${a.year}-${a.month}-${a.day}`;
+    if (!byDay[key]) byDay[key] = { year: a.year, month: a.month, day: a.day, articles: [] };
+    byDay[key].articles.push(a);
+  });
+
+  const days = Object.values(byDay).sort((a, b) =>
+    (b.year * 10000 + b.month * 100 + b.day) - (a.year * 10000 + a.month * 100 + a.day)
+  );
+
+  let html = '';
+  days.forEach(group => {
+    html += `<div class="date-heading">${group.year}年${group.month}月${group.day}日</div>`;
+    group.articles.forEach(a => {
+      const titleHtml = highlight(escapeHtml(a.title), searchQuery);
+      const bodyHtml = highlight(escapeHtml(a.body), searchQuery);
+      const audioFile = encodeURIComponent(a.audio);
+      html += `
+        <div class="article">
+          <div class="article-image" onclick="openLightbox('${a.image}')">
+            <img src="${a.image}" alt="${a.title.replace(/'/g, '&#39;')}" loading="lazy">
+          </div>
+          <div class="article-body">
+            <div class="article-title">${titleHtml}</div>
+            <div class="article-text">${bodyHtml}</div>
+            <button class="audio-btn" data-audio="${audioFile}" data-title="${escapeHtml(a.title)}" onclick="toggleAudio(this)">
+              &#9654; 聴く
+            </button>
+          </div>
+        </div>`;
+    });
+  });
+
+  container.innerHTML = html;
+  const playAllBtn = document.createElement('button');
+  playAllBtn.className = 'play-all-btn';
+  playAllBtn.textContent = '\u25B6 Play all (' + filtered.length + ')';
+  playAllBtn.addEventListener('click', () => startPlaylist(lastDisplayed));
+  container.prepend(playAllBtn);
+}
+
+function render() {
+  stopArticleAudio();
+  clearPlaylist();
+  const monthNav = document.getElementById('monthNav');
+
+  if (searchQuery) {
+    monthNav.style.display = 'none';
+    const q = searchQuery.toLowerCase();
+    const filtered = ARTICLES.filter(a =>
+      a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q)
+    );
+    renderArticleList(filtered);
+  } else {
+    monthNav.style.display = '';
+    const ym = months[currentMonthIdx];
+    const year = Math.floor(ym / 100);
+    const month = ym % 100;
+
+    document.getElementById('monthLabel').textContent = `${year}年${month}月`;
+    document.getElementById('prevMonth').disabled = currentMonthIdx >= months.length - 1;
+    document.getElementById('nextMonth').disabled = currentMonthIdx <= 0;
+
+    const filtered = ARTICLES.filter(a => a.year === year && a.month === month);
+    renderArticleList(filtered);
+  }
+}
+
+function toggleAudio(btn) {
+  const wasPlaying = currentBtn === btn;
+  stopArticleAudio();
+  clearPlaylist();
+  if (wasPlaying) return;
+
+  const src = decodeURIComponent(btn.dataset.audio);
+  const title = btn.dataset.title;
+  currentBtn = btn;
+  btn.classList.add('playing');
+  btn.innerHTML = '&#9724; 止める';
+
+  playlist = [{ title: title, audio: src }];
+  plPlay(0);
+}
+
+function openLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').classList.add('active');
+}
+
+document.getElementById('lightbox').addEventListener('click', () => {
+  document.getElementById('lightbox').classList.remove('active');
+});
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  if (currentMonthIdx < months.length - 1) {
+    currentMonthIdx++;
+    render();
+    window.scrollTo(0, 0);
+  }
+});
+
+document.getElementById('nextMonth').addEventListener('click', () => {
+  if (currentMonthIdx > 0) {
+    currentMonthIdx--;
+    render();
+    window.scrollTo(0, 0);
+  }
+});
+
+document.getElementById('searchBox').addEventListener('input', (e) => {
+  searchQuery = e.target.value.trim();
+  render();
+});
+
+render();
+</script>
+
+</body>
+</html>
