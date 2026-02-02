@@ -394,7 +394,7 @@ const RAW_ARTICLES = /*ARTICLE_DATA*/[]/*END_ARTICLE_DATA*/;
 
 // Parse raw data into structured articles
 RAW_ARTICLES.forEach(a => {
-  const dateStr = a.id.substring(2, 10); // YYYYMMDD
+  const dateStr = a.id.substring(0, 8); // YYYYMMDD
   ARTICLES.push({
     id: a.id,
     date: dateStr,
