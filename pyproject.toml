@@ -1,0 +1,9 @@
+[project]
+name = "news-browser"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "mlx-lm==0.28.4",
+    "transformers<5",
+]
